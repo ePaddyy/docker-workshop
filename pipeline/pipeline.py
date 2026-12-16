@@ -16,3 +16,4 @@ print(df.head())
 
 df.to_parquet(f"data_{month}.parquet")
 print(f"hello pipeline, month = {month}")
+
