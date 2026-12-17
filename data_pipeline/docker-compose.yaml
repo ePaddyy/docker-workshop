@@ -1,0 +1,54 @@
+
+services:
+  pgdatabase:
+    image: postgres:18
+    environment:
+      - POSTGRES_USER=root
+      - POSTGRES_PASSWORD=root
+      - POSTGRES_DB=ny_taxi
+    volumes:
+      - "ny_taxi_postgres_data:/var/lib/postgresql"
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U root -d ny_taxi"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  pgadmin:
+    image: dpage/pgadmin4
+    environment:
+      - PGADMIN_DEFAULT_EMAIL=admin@admin.com
+      - PGADMIN_DEFAULT_PASSWORD=root
+    volumes:
+      - "pgadmin_data:/var/lib/pgadmin"
+    ports:
+      - "8085:80"
+    depends_on:
+      - pgdatabase
+
+  ingestion:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: taxi_ingest:v001
+    depends_on:
+      pgdatabase:
+        condition: service_healthy
+    command:
+      - "--pg-user=root"
+      - "--pg-password=root"
+      - "--pg-host=pgdatabase"
+      - "--pg-port=5432"
+      - "--pg-db=ny_taxi"
+      - "--table-name=yellow_taxi_data"
+      - "--year=2021"
+      - "--month=1"
+      - "--chunksize=100000"
+
+volumes:
+  ny_taxi_postgres_data:
+    external: true
+  pgadmin_data:
+    external: true
